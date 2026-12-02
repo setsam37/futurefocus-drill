@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FutureFocus Drill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday drill with a game's energy; calm enough to think under a clock
+   IDEA a trading-desk practice terminal: one card at a time, timer always visible
+   PICTURE the live question card itself (dice, coins, market cards drawn in SVG)
+   COLOUR deep sea ground, sky for working ink, signal pink for the clock and mistakes
+   TYPE Hanken Grotesk 300 very large for numbers, 600/800 for labels
+   LAYOUT header strip, mode tiles grid; in a session the question card fills the width, feedback below */
+:root{color-scheme:dark;--bg:#0a2540;--s1:#11335a;--s2:#174172;--ln:#2a5a8c;--ink:#fff;--mute:#a9c3dd;--sky:#8fd3ff;--pink:#ff5c8a;--ok:#7ef0b8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--ln);background:var(--s1);border-radius:10px;min-height:44px;padding:8px 14px}
+button:hover{border-color:var(--sky)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+button.pri{background:var(--sky);color:#06213b;border-color:var(--sky);font-weight:800}
+button.pri:disabled{opacity:.4;cursor:default}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+header{border-bottom:1px solid var(--ln)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:16px}
+h1{font-weight:800;font-size:clamp(26px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0}
+h1 span{font-weight:300;color:var(--sky)}
+.sub{color:var(--mute);margin:4px 0 0;max-width:62ch}
+.home{padding-block:28px 48px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.tile{display:grid;grid-template-columns:72px 1fr;gap:14px;text-align:left;padding:16px;background:var(--s1);border-radius:16px;align-items:start}
+.tile svg{width:72px;height:72px}
+.tile b{display:block;font-size:19px;line-height:1.2}
+.tile small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.meter{height:6px;background:var(--bg);border-radius:3px;margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--sky)}
+.best{font-size:13px;color:var(--mute);margin-top:4px}
+.tile.mix{background:var(--sky);color:#06213b;border-color:var(--sky)}
+.tile.mix small,.tile.mix .best{color:#123a60}
+.tile.mix .meter{background:#5fb6e8}.tile.mix .meter i{background:#06213b}
+.note{color:var(--mute);font-size:14px;margin-top:22px}
+.note a{color:var(--sky)}
+.sess{padding-block:18px 48px}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.bar .mode{font-weight:800;font-size:18px;margin-right:auto}
+.chip{background:var(--s1);border:1px solid var(--ln);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.clock{font-weight:800}
+.clock.low{color:var(--pink);border-color:var(--pink)}
+.prog{height:4px;background:var(--s1);border-radius:2px;margin-bottom:16px}
+.prog i{display:block;height:100%;background:var(--sky);transition:width .3s}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:18px;padding:clamp(16px,3vw,32px)}
+.q{font-size:clamp(18px,2.2vw,22px);line-height:1.35;margin:0 0 18px;max-width:70ch}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.opt{font-size:18px;padding:14px;font-variant-numeric:tabular-nums}
+.opt.sel{border-color:var(--sky);background:var(--s2);box-shadow:inset 0 0 0 1px var(--sky)}
+.opt.right{border-color:var(--ok);color:var(--ok)}
+.opt.wrong{border-color:var(--pink);color:var(--pink)}
+.seq{display:flex;flex-wrap:wrap;gap:clamp(10px,2.4vw,28px);align-items:baseline;font-weight:300;font-size:clamp(30px,5.6vw,56px);line-height:1;margin:6px 0 26px;font-variant-numeric:tabular-nums}
+.seq .qm{color:var(--pink);font-weight:800}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.fb{margin-top:16px;border-left:4px solid var(--sky);padding:10px 14px;background:var(--s2);border-radius:0 10px 10px 0}
+.fb.bad{border-color:var(--pink)}
+.fb b{display:block;font-size:18px}
+.fb p{margin:4px 0 0;color:#dbe9f6}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:r}
+.rank li{display:grid;grid-template-columns:32px 1fr auto auto;gap:8px;align-items:center;background:var(--s2);border-radius:12px;padding:8px 10px}
+.rank li::before{counter-increment:r;content:counter(r);font-weight:800;color:var(--sky);text-align:center}
+.rank button{min-width:44px;padding:4px}
+.lbl{color:var(--mute);font-size:14px;margin:0 0 6px}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px 10px;font-size:18px;font-variant-numeric:tabular-nums;margin-bottom:16px}
+.nums span{text-align:center;padding:4px 0}
+.nums .hl{color:var(--pink);font-weight:800;text-decoration:underline}
+.pics{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.pics svg{width:34px;height:34px}
+.bnd{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.bnd label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.bnd input{width:150px;min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);padding:8px 12px;font-size:18px}
+table.ts{border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:16px}
+.ts td,.ts th{border:1px solid var(--ln);padding:8px 12px;text-align:right}
+.ts th{text-align:left;color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+.market{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.slot{min-height:180px;border-radius:14px;background:color-mix(in srgb,var(--s1) 50%,var(--bg))}
+.mc{position:relative;background:var(--s2);border:1px solid var(--ln);border-radius:14px;padding:10px;display:grid;gap:8px}
+.mc .art{height:84px;display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap;background:var(--bg);border-radius:10px}
+.mc .art svg{width:38px;height:38px}
+.mc .nm{font-size:13px;color:var(--mute);text-align:center;line-height:1.2}
+.mc .px{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mc .px button{padding:4px;font-size:13px;line-height:1.2;min-height:48px}
+.mc .px button b{display:block;font-size:17px}
+.badge{position:absolute;top:-9px;right:-9px;min-width:26px;height:26px;border-radius:13px;background:var(--bg);border:1px solid var(--ln);font-size:13px;font-weight:800;display:grid;place-items:center;padding:0 6px}
+.badge.pos{background:var(--ok);color:#06213b;border-color:var(--ok)}
+.badge.neg{background:var(--pink);color:#fff;border-color:var(--pink)}
+.bet{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+.odds{font-weight:300;font-size:clamp(40px,7vw,72px);line-height:1;color:var(--sky)}
+.bank{font-weight:800;font-size:28px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--sky);min-height:44px}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+.quick button{min-width:64px}
+.res{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:center}
+.big{font-weight:300;font-size:clamp(60px,12vw,120px);line-height:1;color:var(--sky)}
+.rows{display:grid;gap:6px;margin-top:18px}
+.row{display:grid;grid-template-columns:28px 1fr 60px;gap:10px;font-size:15px;align-items:center}
+.row .m{height:8px;background:var(--bg);border-radius:4px;overflow:hidden}
+.row .m i{display:block;height:100%;background:var(--sky)}
+.row .m i.z{background:var(--pink)}
+.hidden{display:none}
+@media(max-width:700px){.market{grid-template-columns:repeat(2,minmax(0,1fr))}.slot{display:none}.bet{grid-template-columns:1fr}.res{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div><h1>FutureFocus <span>Drill</span></h1><p class="sub">Timed practice built from the online-assessment sections you've seen, plus the betting game from your prep doc.</p></div><span class="chip" id="tot">0 sessions played</span></div></header>
+<main>
+<section class="home wrap" id="home">
+<div class="tiles" id="tiles"></div>
+<p class="note">Questions are generated fresh each session, except for the probability and ranking banks. Best scores are saved in this browser only. Prep doc: <a href="https://claude.ai/artifact/7Mi1KA7KXna3MKLAvgm9pw">Optiver FutureFocus interview prep</a>.</p>
+</section>
+<section class="sess wrap hidden" id="sess">
+<div class="bar"><span class="mode" id="mname"></span><span class="chip" id="mpos"></span><span class="chip" id="mscore"></span><span class="chip clock" id="clock"></span><button id="quit">Quit</button></div>
+<div class="prog"><i id="pbar" style="width:0"></i></div>
+<div class="card" id="stage"></div>
+</section>
+</main>
+<script>
+{
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[R(0,a.length-1)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const $=id=>document.getElementById(id);
+const fmt=(x,d=2)=>Number.isInteger(x)?String(x):String(+x.toFixed(d));
+
+/* ---------- icons ---------- */
+const IC={
+oil:'<svg viewBox="0 0 40 40"><ellipse cx="20" cy="34" rx="12" ry="3" fill="#000" opacity=".3"/><rect x="9" y="7" width="22" height="26" rx="4" fill="#1d2633"/><rect x="9" y="7" width="7" height="26" rx="3" fill="#2f3d52"/><rect x="9" y="14" width="22" height="2" fill="#4a5d78"/><rect x="9" y="25" width="22" height="2" fill="#4a5d78"/><ellipse cx="20" cy="8" rx="11" ry="3" fill="#3b4b63"/><path d="M20 17c-2 3-3 4-3 5.5a3 3 0 0 0 6 0c0-1.5-1-2.5-3-5.5z" fill="#8fd3ff"/></svg>',
+cu:'<svg viewBox="0 0 40 40"><ellipse cx="20" cy="33" rx="13" ry="3" fill="#000" opacity=".3"/><ellipse cx="20" cy="26" rx="13" ry="6" fill="#a8461b"/><rect x="7" y="16" width="26" height="10" fill="#d96a2b"/><path d="M7 19h26M7 22h26" stroke="#f39a5a" stroke-width="1.2"/><ellipse cx="20" cy="16" rx="13" ry="6" fill="#f08a45"/><ellipse cx="20" cy="16" rx="6" ry="2.8" fill="#7a2f10"/></svg>',
+ag:'<svg viewBox="0 0 40 40"><ellipse cx="20" cy="31" rx="15" ry="3" fill="#000" opacity=".3"/><path d="M5 27l7-11h21l-6 11z" fill="#c9d3df"/><path d="M12 16h21l-1 4H14z" fill="#eef3f8"/><path d="M5 27l7-11v4l-5 8z" fill="#8d99a8"/><path d="M27 27l6-11v4l-5 7z" fill="#a7b3c2"/></svg>',
+gr:'<svg viewBox="0 0 40 40"><ellipse cx="20" cy="34" rx="12" ry="3" fill="#000" opacity=".3"/><path d="M11 13c-3 6-3 14 0 19 6 2 12 2 18 0 3-5 3-13 0-19-6-2-12-2-18 0z" fill="#e1c27a"/><path d="M11 13c-3 6-3 14 0 19 2 .7 4 1 6 1-2-6-2-14 0-21-2 0-4 .4-6 1z" fill="#c69e4d"/><path d="M10 22h20" stroke="#9b7533" stroke-width="2.5"/><path d="M13 13l7-4 7 4" fill="#e1c27a" stroke="#9b7533" stroke-width="1.5"/></svg>'
+};
+const COM=[{k:'oil',n:'Oil'},{k:'cu',n:'Copper'},{k:'ag',n:'Silver'},{k:'gr',n:'Grain'}];
+const die=n=>{const P={1:[[20,20]],2:[[12,12],[28,28]],3:[[11,11],[20,20],[29,29]],4:[[12,12],[28,12],[12,28],[28,28]],5:[[11,11],[29,11],[20,20],[11,29],[29,29]],6:[[12,10],[28,10],[12,20],[28,20],[12,30],[28,30]]}[n];return `<svg viewBox="0 0 40 40"><rect x="3" y="3" width="34" height="34" rx="7" fill="#fff"/>${P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.4" fill="#0a2540"/>`).join('')}</svg>`};
+const coin=h=>`<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#f2b632"/><circle cx="20" cy="20" r="12.5" fill="#f7cd5c" stroke="#c98a14" stroke-width="1.5"/><text x="20" y="25.5" text-anchor="middle" font-size="15" font-weight="800" fill="#7a4d00" font-family="sans-serif">${h?'H':'T'}</text></svg>`;
+const shape=t=>t==0?'<svg viewBox="0 0 40 40"><rect x="7" y="7" width="26" height="26" fill="#7ad39a"/></svg>':t==1?'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#6b3cff"/></svg>':'<svg viewBox="0 0 40 40"><path d="M20 6l15 27H5z" fill="#b9c9d6"/></svg>';
+
+/* ---------- probability bank ---------- */
+const PB=[
+["Three fair coins are flipped. Probability all three show the same face?",["1/4","1/8","1/2","3/8","3/4"],"Only HHH and TTT: 2 of 8. Or: the first coin is free, the next two each match it with ½."],
+["A fair 20-sided die is rolled until it shows a square number. Expected number of rolls?",["5","4","6","10","20"],"Squares are 1, 4, 9, 16, so p = 1/5 and a geometric wait averages 1/p = 5."],
+["Cards are drawn from a shuffled deck until the first King. Expected number of cards drawn before it?",["9.6","10.6","8.6","12","13"],"The 4 Kings split the other 48 cards into 5 gaps of equal expected size: 48/5 = 9.6. Counting the King too gives 10.6."],
+["Two fair dice are rolled. Probability the absolute difference exceeds 2?",["1/3","1/4","1/6","5/12","1/2"],"Differences of 3, 4 and 5 happen 6, 4 and 2 ways: 12/36."],
+["A darts player aims at the top or the bottom half with equal chance, missing 20% aiming top and 50% aiming bottom. Given a miss, probability they aimed top?",["2/7","1/5","2/5","1/3","5/7"],"Bayes: 0.5 × 0.2 = 0.10 against 0.5 × 0.5 = 0.25, so 0.10 / 0.35 = 2/7."],
+["You have $10 and bet $1 on fair coin flips until you reach $100 or go broke. Probability you go broke?",["0.9","0.1","0.5","0.99","0.8"],"A fair game keeps expected wealth at $10: 100 × P(win) = 10, so P(broke) = 0.9."],
+["32 teams in a random knockout bracket; the better team always wins. Probability the 3rd-best team reaches the final?",["8/31","1/4","1/2","15/31","1/8"],"Team 2 must land in team 1's half (15/31) and team 3 in the other half (16/30): 8/31 ≈ 0.258."],
+["You hold $1 and your opponent $2. Each flip you win $1 with probability 2/3. Probability you take all $3?",["4/7","2/3","1/2","6/7","1/3"],"From $2: w = 2/3 + (1/3)(2/3)w, so w = 6/7. From $1: (2/3)(6/7) = 4/7."],
+["A price moves −2, −1, 0, +1 or +2 each day, equally likely. Probability the two-day change is exactly −2?",["0.12","0.2","0.08","0.16","0.04"],"25 equally likely pairs; (−2,0), (−1,−1), (0,−2) give 3/25."],
+["Expected number of fair coin flips until two heads in a row?",["6","4","3","8","5"],"E = 1 + ½E_H + ½E and E_H = 1 + ½E give E = 6."],
+["Expected value of the larger of two fair dice?",["161/36","4","7/2","9/2","5"],"Sum P(max ≥ k) over k: Σ(1 − (k−1)²/36) = 161/36 ≈ 4.47."],
+["Probability of at least one 6 in four rolls of a die?",["0.518","0.482","0.667","0.598","0.5"],"1 − (5/6)⁴ = 671/1296 ≈ 0.518."],
+["You and a friend each roll a die. Probability your friend rolls strictly higher?",["5/12","1/2","1/3","7/12","11/36"],"6 of 36 are ties; the other 30 split evenly: 15/36."],
+["You and a friend each flip two coins. Probability you get more heads?",["5/16","3/8","1/4","1/2","7/16"],"P(tie) = 1/16 + 4/16 + 1/16 = 3/8; the remaining 5/8 splits evenly."],
+["A stick is broken at two uniformly random points. Probability the three pieces form a triangle?",["1/4","1/2","1/3","1/8","3/4"],"No piece may exceed ½ the length; the classic answer is 1/4."],
+["A jar has 8 blue and 2 green counters, removed at random. Expected number removed until only blue remain?",["22/3","8","20/3","9","7"],"The greens split the blues into 3 gaps of 8/3 on average; the last gap stays: 10 − 8/3."],
+["Expected rolls of a fair die to see all six faces?",["14.7","12","21","36","10.5"],"6 × (1 + 1/2 + … + 1/6) = 14.7."],
+["Two cards drawn without replacement. Probability they share a suit?",["4/17","1/4","1/13","3/13","1/17"],"The second card matches the first's suit with 12/51 = 4/17."],
+["Roll a die; you may reroll once for free and keep the second roll. Fair value?",["4.25","3.5","4","4.5","5"],"Reroll on 1–3: (4+5+6)/6 + ½ × 3.5 = 4.25."],
+["Monty Hall: you pick a door, the host opens an empty one and offers a switch. Probability switching wins?",["2/3","1/2","1/3","3/4","1"],"Switching wins whenever your first pick was wrong."],
+["Exactly two heads in four fair coin flips?",["3/8","1/2","1/4","5/16","1/3"],"C(4,2)/16 = 6/16."],
+["10 letters are put back in random order. Expected number that land in their original place?",["1","0.1","2","1/e","10"],"Linearity: 10 positions × 1/10 each."],
+["Three fair coins. Probability the last differs from both of the first two?",["1/4","1/2","1/8","3/8","1/3"],"The first two must match and the third differ: HHT, TTH."],
+["30 counters, 10 each of three colours, drawn until one colour runs out. Expected counters left?",["4.03","3","5","6.2","2.5"],"A counter survives if all 10 of another colour come out first: 1/11 + 1/11 − 1/21 = 31/231. Times 30 ≈ 4.03."],
+["Two cards (A = 1 … K = 13, no replacement). Probability their product exceeds 100?",["27/221","1/8","1/13","2/13","1/17"],"9 distinct-rank pairs × 16 suit combos + three pairs of 11s, 12s, 13s × 6 = 162 of 1326."]
+];
+
+/* ---------- ranking bank ---------- */
+const RB=[
+["Two fair dice are rolled.",["At least one die shows a 6.","The sum is 7.","The sum is 8."],"11/36 > 6/36 > 5/36."],
+["Two cards are drawn without replacement.",["Both cards are the same colour.","At least one card is an ace.","Both cards are hearts."],"25/51 ≈ 0.49 > 1 − (48·47)/(52·51) ≈ 0.15 > (13·12)/(52·51) ≈ 0.06."],
+["A fair coin is flipped 10 times.",["The first and last flips match.","Exactly 5 heads.","8 or more heads."],"0.5 > 252/1024 ≈ 0.25 > 56/1024 ≈ 0.05."],
+["A fair coin is flipped repeatedly.",["At least one head in the first three flips.","TH appears before HH.","HH appears before TH."],"7/8 > 3/4 > 1/4. HH only wins if the first two flips are HH; after any T, TH must come first."],
+["23 people are in a room.",["Two of them share a birthday.","Someone shares your birthday (you are one of the 23).","All 23 were born on different weekdays."],"≈ 0.51 > 1 − (364/365)²² ≈ 0.06 > 0, since there are only 7 weekdays."],
+["An urn holds 3 red and 2 blue balls, drawn without replacement.",["The first ball is red.","The first two are both red.","The first three are all red."],"3/5 > 3/10 > 1/10."],
+["A player has made 90 of their first 100 free throws and keeps shooting at 90%. After 200 shots:",["87% ≤ free-throw % ≤ 90%","Free-throw % below 87%","Free-throw % above 95%"],"Needs 84–90 makes of the next 100 (≈ 53%) vs ≤ 83 (≈ 3%) vs more than 100 (impossible)."],
+["Particle 1 starts at (1,1) and Particle 2 at (9,9). Each second each moves one unit up, down, left or right at random. Over the next 100 seconds:",["At least one particle leaves the positive quadrant.","Particle 2 leaves the positive quadrant.","Particle 1 ends with y > 10."],"The first includes the second, and Particle 1 starts one step from an axis. Particle 2 needs a drift of 9 against a spread of about 7 (≈ 35%). Ending 10 above the start is rarer (≈ 8%)."],
+["Three fair dice are rolled.",["The sum is at least 10.","At least two dice match.","All three match."],"135/216 ≈ 0.63 > 96/216 ≈ 0.44 > 6/216 ≈ 0.03."]
+];
+
+/* ---------- question builders ---------- */
+function probQ(){
+  const [q,o,why]=pick(PB);const ans=o[0];const opts=shuffle(o.slice());let sel=null,el;
+  return {t:'Probability',lim:75,render(e){el=e;e.innerHTML=`<p class="q">${q}</p><div class="opts">${opts.map((x,i)=>`<button class="opt" data-i="${i}">${x}</button>`).join('')}</div>`;
+    e.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{e.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=opts[+b.dataset.i];ready(true)})},
+    grade(){el.querySelectorAll('.opt').forEach(b=>{const v=opts[+b.dataset.i];b.disabled=true;if(v===ans)b.classList.add('right');else if(v===sel)b.classList.add('wrong')});
+      return {s:sel===ans?1:0,h:sel===ans?'Correct.':`Answer: ${ans}`,p:why}}};
+}
+
+const PR=[];for(let n=2;PR.length<60;n++){if(PR.every(p=>n%p))PR.push(n)}
+function seqGen(){
+  const G=[
+  ()=>{const a=R(1,9),m=R(2,5),c=R(1,9),s=[a];for(let i=0;i<6;i++)s.push(i%2?s[i]+c:s[i]*m);return[s,`Alternate ×${m} and +${c}.`]},
+  ()=>{const a=R(5,15),m=R(2,3),b=R(3,9),c=R(1,b-1),s=[a];for(let i=0;i<6;i++){const v=s[i];s.push(i%3==0?v*m:i%3==1?v+b:v-c)}return[s,`Repeat ×${m}, +${b}, −${c}.`]},
+  ()=>{const s=[R(1,9),R(1,9)];while(s.length<7)s.push(s.at(-1)+s.at(-2));return[s,'Each term is the sum of the two before it.']},
+  ()=>{const k=R(2,3),s=[R(1,5),R(1,5)];while(s.length<7)s.push(s.at(-1)+k*s.at(-2));return[s,`Each term is the previous term plus ${k} × the one before that.`]},
+  ()=>{const a=R(2,30),d1=R(2,9),b=R(10,60),d2=R(2,12),s=[];for(let i=0;i<7;i++)s.push(i%2?b+(i-1)/2*d2:a+i/2*d1);return[s,`Two sequences interleaved: odd positions +${d1}, even positions +${d2}.`]},
+  ()=>{let a=R(1,20),d=R(1,8);const dd=R(2,6),s=[a];while(s.length<7){s.push(s.at(-1)+d);d+=dd}return[s,`The gaps grow by ${dd} each step.`]},
+  ()=>{const s=[R(1,5),R(1,6),R(2,9)];while(s.length<7)s.push(s.at(-1)+s.at(-2)+s.at(-3));return[s,'Each term is the sum of the three before it.']},
+  ()=>{const st=R(2,14),s=[];for(let i=0;i<7;i++)s.push(PR[st+2*i]);return[s,'Every other prime number.']},
+  ()=>{const s=[R(1,4)];for(let k=6;s.length<7;k--)s.push(s.at(-1)*k);return[s,'Multiply by 6, 5, 4, 3, 2, then 1.']},
+  ()=>{const a=R(1,20),k=R(1,3),F=[1,1,2,3,5,8],s=[a];F.forEach(f=>s.push(s.at(-1)+k*f));return[s,`The gaps are ${k>1?k+' × ':''}Fibonacci numbers: ${F.map(f=>f*k).join(', ')}.`]},
+  ()=>{const n=R(1,5),c=R(-3,6),s=[];for(let i=0;i<7;i++)s.push((n+i)**2+c);return[s,`Squares ${c<0?'minus '+(-c):'plus '+c}: (n)² ${c<0?'−':'+'} ${Math.abs(c)}.`]}
+  ];
+  return pick(G)();
+}
+function seqQ(){
+  if(Math.random()<.15){
+    const n0=R(1,4),dn=R(2,9),d0=R(2,6),s=[];let d=d0;for(let i=0;i<7;i++){s.push(`${n0+i*dn}/${d}`);d+=i%2?1:2}
+    const ans=s[6],[an,ad]=ans.split('/').map(Number);
+    const opts=shuffle([ans,`${an}/${ad+1}`,`${an-dn}/${ad}`,`${an+dn}/${ad}`,`${an}/${ad-1}`]);
+    return mkSeq(s.slice(0,6),ans,opts,`Numerators +${dn}; denominators alternately +2 and +1.`);
+  }
+  let s,rule;do{[s,rule]=seqGen()}while(s.some(v=>v<0||v>99999));
+  const ans=s[6],g=s[6]-s[5],c=new Set([ans+1,ans-1,ans+2,ans-2,ans+g,s[5]+(s[5]-s[4]),ans+(ans%10||3),ans-(s[5]-s[4])].filter(v=>v>=0&&v!==ans));
+  const opts=shuffle([ans,...shuffle([...c]).slice(0,4)]);
+  return mkSeq(s.slice(0,6),ans,opts,rule);
+}
+function mkSeq(shown,ans,opts,rule){let sel=null,el;
+  return {t:'Sequences',lim:40,render(e){el=e;e.innerHTML=`<p class="lbl">What comes next?</p><div class="seq">${shown.map(v=>`<span>${v}</span>`).join('')}<span class="qm">?</span></div><div class="opts">${opts.map((x,i)=>`<button class="opt" data-i="${i}">${x}</button>`).join('')}</div>`;
+    e.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{e.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=opts[+b.dataset.i];ready(true)})},
+    grade(){el.querySelectorAll('.opt').forEach(b=>{const v=opts[+b.dataset.i];b.disabled=true;if(v===ans)b.classList.add('right');else if(v===sel)b.classList.add('wrong')});
+      return {s:sel===ans?1:0,h:sel===ans?'Correct.':`Answer: ${ans}`,p:rule}}};
+}
+
+function rankQ(){
+  const [ctx,st,why]=pick(RB);let order=shuffle([0,1,2]),el;
+  const draw=()=>{el.querySelector('.rank').innerHTML=order.map((k,i)=>`<li><span>${st[k]}</span><button data-u="${i}" aria-label="Move up" ${i?'':'disabled'}>↑</button><button data-d="${i}" aria-label="Move down" ${i<2?'':'disabled'}>↓</button></li>`).join('');
+    el.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const i=+b.dataset.u;[order[i-1],order[i]]=[order[i],order[i-1]];draw()});
+    el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const i=+b.dataset.d;[order[i+1],order[i]]=[order[i],order[i+1]];draw()})};
+  return {t:'Ranking',lim:90,render(e){el=e;e.innerHTML=`<p class="q">${ctx}</p><p class="lbl">Order from most likely (top) to least likely.</p><ol class="rank"></ol>`;draw();ready(true)},
+    grade(){el.querySelectorAll('.rank button').forEach(b=>b.disabled=true);let ok=0;for(let i=0;i<3;i++)for(let j=i+1;j<3;j++)if(order[i]<order[j])ok++;
+      return {s:ok/3,h:ok==3?'Correct order.':`${ok} of 3 pairs right. Correct order: ${st.join(' → ')}`,p:why}}};
+}
+
+const BF=[
+["You and a friend each roll a die. What is the percentage probability you roll strictly higher?",41.667],
+["You and a friend each flip two coins. Percentage probability you get more heads?",31.25],
+["A stick of length 1 is broken at two uniform points. Percentage probability the pieces form an acute triangle?",7.944],
+["A jar holds 8 blue and 2 green counters, removed at random. Expected number removed until only blue remain?",7.333],
+["How many 3-digit integers have digits that strictly decrease from left to right?",120],
+["A needle of length 3/4 is dropped on parallel lines 1 unit apart. Percentage probability it crosses exactly two lines?",0],
+["Three fair coins. Percentage probability the last coin differs from both of the first two?",25],
+["Expected number of die rolls to see all six faces?",14.7],
+["Percentage probability of at least one 6 in four rolls of a die?",51.775],
+["100 coupon types; type i appears with probability i/5050. Expected coupons collected to see all types?",6339],
+["Percentage probability that two cards drawn without replacement share a suit?",23.529],
+["Expected value of the larger of two fair dice?",4.472]
+];
+function boundsQ(){
+  const k=R(0,8);let html,ans,why;
+  if(k==0){const v=Array.from({length:10},()=>R(10,99));ans=v.reduce((a,b)=>a+b,0);html=`<p class="q">What is the sum of these numbers?</p><div class="nums">${v.map(x=>`<span>${x}</span>`).join('')}</div>`;why='Add in pairs that make round numbers, then total the rows.'}
+  else if(k==1){const v=shuffle(Array.from({length:90},(_,i)=>i+10)).slice(0,20),srt=v.slice().sort((a,b)=>a-b);ans=srt[17]-srt[2];html=`<p class="q">What is the difference between the 3rd largest and the 3rd smallest number?</p><div class="nums">${v.map(x=>`<span>${x}</span>`).join('')}</div>`;why=`3rd largest ${srt[17]}, 3rd smallest ${srt[2]}.`}
+  else if(k==2){const n=R(24,36),c=Array.from({length:n},()=>Math.random()<.5),h=c.filter(Boolean).length;ans=100*h/n;html=`<p class="q">What percentage of the coins are showing heads?</p><div class="pics">${c.map(coin).join('')}</div>`;why=`${h} heads of ${n} coins.`}
+  else if(k==3){const v=Array.from({length:60},()=>R(10,40)+R(10,40)),hi=R(0,59);ans=100*v.filter(x=>x<v[hi]).length/60;html=`<p class="q">What percentage of the scores are strictly below the highlighted score?</p><div class="nums">${v.map((x,i)=>`<span class="${i==hi?'hl':''}">${x}</span>`).join('')}</div>`;why=`${v.filter(x=>x<v[hi]).length} of 60 scores are below ${v[hi]}.`}
+  else if(k==4){const d=Array.from({length:50},()=>R(1,6)),o=d.filter(x=>x==1).length,s=d.filter(x=>x==6).length;ans=o+6*s;html=`<p class="q">What is the sum of the pips, counting only dice that show 1 or 6?</p><div class="pics">${d.map(die).join('')}</div>`;why=`${o} ones and ${s} sixes: ${o} + ${6*s}.`}
+  else if(k==5){const S=R(12,24),C=R(16,28),N=64,a=shuffle([...Array(S).fill(0),...Array(C).fill(1),...Array(N-S-C).fill(2)]);ans=100*2*S*C/(N*(N-1));html=`<p class="q">Two shapes are picked at random without replacement. Percentage probability of getting one square and one circle?</p><div class="pics">${a.map(shape).join('')}</div>`;why=`${S} squares, ${C} circles of ${N}: 2 × ${S}/${N} × ${C}/${N-1}.`}
+  else if(k==6){const a=R(10,60),b=R(5,30),c=R(3,12),v=[1,2,3,4,5,6,7].map(t=>a+b*t+c*t*t);ans=v[6];html=`<p class="q">Estimate the next point in the time series.</p><div class="scroll"><table class="ts"><tr><th>t</th>${[1,2,3,4,5,6,7].map(t=>`<td>${t}</td>`).join('')}</tr><tr><th>output</th>${v.slice(0,6).map(x=>`<td>${x}</td>`).join('')}<td>?</td></tr></table></div>`;why=`The second differences are constant at ${2*c}, so the gaps keep growing by ${2*c}.`}
+  else if(k==7){const al=R(3,6)/10,be=pick([-1.5,-1,-.5,.5,1]),i1=[R(20,40),R(20,40),R(15,30),R(20,40),R(20,40)],i2=[R(1,3),R(1,3),R(1,3),R(1,3),R(1,3)],o=i1.map((x,i)=>+(al*x+be*i2[i]).toFixed(1));ans=o[4];html=`<p class="q">Predict the missing output.</p><div class="scroll"><table class="ts"><tr><th>t</th>${[1,2,3,4,5].map(t=>`<td>${t}</td>`).join('')}</tr><tr><th>Input 1</th>${i1.map(x=>`<td>${x}</td>`).join('')}</tr><tr><th>Input 2</th>${i2.map(x=>`<td>${x}</td>`).join('')}</tr><tr><th>Output</th>${o.slice(0,4).map(x=>`<td>${x}</td>`).join('')}<td>?</td></tr></table></div>`;why=`Output = ${al} × Input 1 ${be<0?'−':'+'} ${Math.abs(be)} × Input 2.`}
+  else{const [q,a]=pick(BF);ans=a;html=`<p class="q">${q}</p>`;why='Exact answer shown above.'}
+  let el;
+  return {t:'Bounds',lim:k==2||k==4||k==5?50:45,render(e){el=e;e.innerHTML=html+`<div class="bnd"><label for="lo">Lower bound<input id="lo" type="number" step="any" inputmode="decimal"></label><label for="hi">Upper bound<input id="hi" type="number" step="any" inputmode="decimal"></label></div><p class="lbl" style="margin-top:10px">Score = lower ÷ upper if your range contains the answer, otherwise 0.</p>`;
+    const chk=()=>ready($('lo').value!==''&&$('hi').value!=='');$('lo').oninput=chk;$('hi').oninput=chk},
+    grade(){const L=parseFloat($('lo').value),U=parseFloat($('hi').value);$('lo').disabled=$('hi').disabled=true;
+      const inside=L<=ans+1e-9&&ans<=U+1e-9;const s=!inside||isNaN(L)||isNaN(U)?0:U==0?1:Math.max(0,L/U);
+      return {s,h:`Answer: ${fmt(ans,3)}. ${inside?`Score ${s.toFixed(2)}.`:'Your range missed it.'}`,p:why}}};
+}
+
+/* ---------- arbitrage ---------- */
+function arbQ(){
+  const coms=shuffle([0,1,2,3]).slice(0,R(2,4)),fair=[0,0,0,0];coms.forEach(c=>fair[c]=R(6,45));
+  const V=(...ps)=>{const v=[0,0,0,0];ps.forEach(c=>v[c]++);return v};
+  const val=v=>v.reduce((s,x,i)=>s+x*fair[i],0),key=v=>v.join('');
+  let tpl=pick(coms.length>=3?['same','parts','plus','bundles']:['same','parts','plus']),P,route=[];
+  const [a,b,c]=shuffle(coms.slice());
+  if(tpl=='same'){P=V(a);route=[[V(a),1]]}
+  else if(tpl=='parts'){const two=Math.random()<.5;P=two?V(a,a,b):V(a,b);if(c!==undefined&&Math.random()<.4)P=V(a,b,c);P.forEach((x,i)=>{if(x)route.push([V(i),x])})}
+  else if(tpl=='plus'){const B=V(a,b),x=pick([a,b]);P=V(a,b,x);route=[[B,1],[V(x),1]]}
+  else{const B1=V(a,b),B2=V(b,c);P=V(a,b,b,c);route=[[B1,1],[B2,1]]}
+  const cards=[],has=new Set();
+  const add=(v,pl)=>{const f=val(v),sp=v.reduce((s,x)=>s+x,0)>1?2:1;cards.push({v,pl,sell:f-R(1,sp+1),buy:f+R(1,sp+1)});has.add(key(v))};
+  route.forEach(([v])=>{if(!has.has(key(v)))add(v,false)});
+  coms.forEach(x=>{if(!has.has(key(V(x)))&&Math.random()<.7)add(V(x),false)});
+  const want=R(5,7);let guard=0;
+  while(cards.length<want-1&&guard++<40){const v=Math.random()<.5?V(pick(coms)):V(pick(coms),pick(coms));if(key(v)!==key(P)&&(!has.has(key(v))||v.reduce((s,x)=>s+x,0)==1))add(v,false)}
+  const dir=pick([1,-1]),g=R(1,2),cost=route.reduce((s,[v,m])=>s+m*cards.find(c=>key(c.v)==key(v)).buy,0),proc=route.reduce((s,[v,m])=>s+m*cards.find(c=>key(c.v)==key(v)).sell,0);
+  const pc={v:P,pl:true};
+  if(dir>0){pc.sell=cost+g;pc.buy=pc.sell+R(1,3)}else{pc.buy=proc-g;pc.sell=pc.buy-R(1,3)}
+  if(pc.sell<1){pc.sell=1;pc.buy=Math.max(pc.buy,2)}
+  cards.push(pc);cards.forEach(c=>{c.sell=Math.max(1,c.sell);c.b=0;c.s=0});
+  const slots=shuffle([...cards,...Array(8-cards.length).fill(null)]);
+  const nm=v=>v.map((x,i)=>x?(x>1?x+' ':'')+COM[i].n:'').filter(Boolean).join(' + ');
+  const rt=route.map(([v,m])=>(m>1?m+' × ':'')+nm(v)).join(' and ');
+  const why=dir>0?`Buy ${rt} for $${cost}, sell them as ${nm(P)} for $${pc.sell}: +$${pc.sell-cost} per set.`:`Buy ${nm(P)} for $${pc.buy}, sell it as ${rt} for $${proc}: +$${proc-pc.buy} per set.`;
+  let el;
+  const draw=()=>{el.querySelector('.market').innerHTML=slots.map((c,i)=>{if(!c)return'<div class="slot"></div>';const n=c.b-c.s;
+    return `<div class="mc"><span class="badge ${n>0?'pos':n<0?'neg':''}">${n>0?'+':''}${n}</span><div class="art">${c.v.map((x,j)=>IC[COM[j].k].repeat(x)).join('')}</div><div class="nm">${nm(c.v)}</div><div class="px"><button data-s="${i}">Sell for<b>$${c.sell}</b></button><button data-b="${i}">Buy for<b>$${c.buy}</b></button></div></div>`}).join('');
+    el.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{slots[+x.dataset.s].s++;draw()});
+    el.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{slots[+x.dataset.b].b++;draw()})};
+  return {t:'Arbitrage',lim:24,render(e){el=e;e.innerHTML=`<p class="lbl">Find the trade that locks in a profit and ends flat in every commodity.</p><div class="market"></div><div class="actions"><button id="areset">Reset trades</button></div>`;draw();$('areset').onclick=()=>{cards.forEach(c=>{c.b=0;c.s=0});draw()};ready(true)},
+    grade(){el.querySelectorAll('.market button,#areset').forEach(b=>b.disabled=true);
+      const net=[0,0,0,0];let cash=0,n=0;cards.forEach(c=>{c.v.forEach((x,i)=>net[i]+=x*(c.b-c.s));cash+=c.s*c.sell-c.b*c.buy;n+=c.b+c.s});
+      const flat=net.every(x=>x==0);let s=0,h;
+      if(!n)h='No trades: there was a profit to take.';else if(!flat)h=`Not flat: you're left holding ${net.map((x,i)=>x?(x>0?'+':'')+x+' '+COM[i].n:'').filter(Boolean).join(', ')}.`;
+      else if(cash>0){s=1;h=`Locked in +$${cash}.`}else h=`Flat but ${cash<0?'lost $'+(-cash):'no profit'}.`;
+      return {s,h,p:why}}};
+}
+
+/* ---------- betting ---------- */
+const EV=[["Two dice sum to 7.",1/6],["Two dice sum to 10 or more.",1/6],["At least one 6 in four rolls.",671/1296],["A card drawn is a heart.",1/4],["A card drawn is a face card (J, Q, K).",3/13],["Two cards drawn are both red.",25/102],["Three coins all land the same way.",1/4],["A d20 rolls a prime.",2/5],["Two dice show a double.",1/6],["Two cards (A=1 … K=13) have product above 100.",27/221],["Two dice sum to a prime.",5/12],["The larger of two dice is a 6.",11/36],["A card drawn is an ace or a king.",2/13],["Exactly two heads in four flips.",3/8]];
+let bank=1000;
+function betQ(){
+  const [ev,p]=pick(EV),fo=(1-p)/p,a=Math.max(.5,Math.round(fo*pick([.7,.8,.9,1.12,1.25,1.4,1.6])*2)/2);
+  const edge=a*p-(1-p),kel=Math.max(0,edge/a)*100;let el;
+  return {t:'Betting',lim:45,render(e){el=e;e.innerHTML=`<div class="bet"><div><p class="lbl">Event</p><p class="q">${ev}</p><p class="lbl">Offered</p><div class="odds">${fmt(a)} to 1</div></div><div><p class="lbl">Bankroll</p><div class="bank">$${Math.round(bank)}</div><p class="lbl" style="margin-top:14px">Stake (% of bankroll): <b id="sv">0</b>%</p><input type="range" id="stk" min="0" max="25" step="0.5" value="0" aria-label="Stake percent"><div class="quick"><button data-q="0">0%</button><button data-q="1">1%</button><button data-q="3">3%</button><button data-q="8">8%</button></div></div></div>`;
+    const st=$('stk');st.oninput=()=>{$('sv').textContent=st.value};e.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{st.value=b.dataset.q;$('sv').textContent=st.value});ready(true)},
+    grade(){const f=parseFloat($('stk').value)||0;$('stk').disabled=true;el.querySelectorAll('.quick button').forEach(b=>b.disabled=true);
+      const win=Math.random()<p,amt=bank*f/100;bank+=win?amt*a:-amt;if(bank<10)bank=1000;
+      let s;if(edge<=0)s=f==0?1:0;else{const r=f/kel;s=f==0?.2:r<=.25?.6:r<=1.1?1:r<=2?.5:0}
+      const be=100/(a+1);
+      return {s,h:`${edge>0?'+EV':'−EV'}: ${win?'won':'lost'}${f?` ($${Math.round(amt*(win?a:1))})`:''}. Sizing score ${s.toFixed(1)}.`,
+        p:`p ≈ ${(100*p).toFixed(1)}%, break-even ${be.toFixed(1)}%. EV per $1 = ${edge.toFixed(3)}. ${edge>0?`Kelly ${kel.toFixed(1)}%, half-Kelly ${(kel/2).toFixed(1)}%.`:'No edge: pass.'}`}}};
+}
+
+/* ---------- modes ---------- */
+const MODES=[
+{k:'prob',n:'Probability',d:'Multiple choice · 75 s each',len:10,mk:probQ,ic:die(5)},
+{k:'seq',n:'Number sequences',d:'Next term · 40 s each',len:15,mk:seqQ,ic:'<svg viewBox="0 0 72 72"><text x="4" y="44" font-size="22" font-weight="300" fill="#fff" font-family="Hanken Grotesk,sans-serif">3 7 12</text><text x="50" y="62" font-size="26" font-weight="800" fill="#ff5c8a" font-family="Hanken Grotesk,sans-serif">?</text></svg>'},
+{k:'rank',n:'Likelihood ranking',d:'Order three outcomes · 90 s each',len:6,mk:rankQ,ic:'<svg viewBox="0 0 72 72"><rect x="8" y="10" width="56" height="12" rx="6" fill="#8fd3ff"/><rect x="8" y="30" width="40" height="12" rx="6" fill="#5b9fd0"/><rect x="8" y="50" width="22" height="12" rx="6" fill="#ff5c8a"/></svg>'},
+{k:'bnd',n:'Interval bounds',d:'Lower ÷ upper scoring · 45 s each',len:10,mk:boundsQ,ic:'<svg viewBox="0 0 72 72"><path d="M6 46h60" stroke="#a9c3dd" stroke-width="3"/><rect x="22" y="30" width="28" height="32" rx="4" fill="#8fd3ff" opacity=".35"/><path d="M22 26v40M50 26v40" stroke="#8fd3ff" stroke-width="4"/><circle cx="38" cy="46" r="5" fill="#ff5c8a"/></svg>'},
+{k:'arb',n:'Arbitrage market',d:'20 rounds · 8 minutes',len:20,mk:arbQ,ic:IC.cu.replace('viewBox="0 0 40 40"','viewBox="0 0 40 40"')},
+{k:'bet',n:'Betting game',d:'Size bets by edge · 10 bets',len:10,mk:betQ,ic:'<svg viewBox="0 0 72 72"><circle cx="36" cy="40" r="22" fill="#f2b632"/><circle cx="36" cy="40" r="16" fill="#f7cd5c" stroke="#c98a14" stroke-width="2"/><text x="36" y="47" text-anchor="middle" font-size="18" font-weight="800" fill="#7a4d00" font-family="sans-serif">EV</text></svg>'},
+{k:'mix',n:'Mixed test',d:'All six sections · 14 questions',len:14,mix:true,ic:'<svg viewBox="0 0 72 72"><rect x="6" y="6" width="27" height="27" rx="6" fill="#06213b"/><rect x="39" y="6" width="27" height="27" rx="6" fill="#ff5c8a"/><rect x="6" y="39" width="27" height="27" rx="6" fill="#fff"/><rect x="39" y="39" width="27" height="27" rx="6" fill="#06213b"/></svg>'}
+];
+let stats={};try{stats=JSON.parse(localStorage.getItem('ffdrill')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('ffdrill',JSON.stringify(stats))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>({stats}));
+
+function home(){
+  $('sess').classList.add('hidden');$('home').classList.remove('hidden');
+  const tot=Object.values(stats).reduce((s,x)=>s+(x.plays||0),0);$('tot').textContent=`${tot} session${tot==1?'':'s'} played`;
+  $('tiles').innerHTML=MODES.map(m=>{const st=stats[m.k];const b=st?Math.round(st.best*100):0;
+    return `<button class="tile ${m.mix?'mix':''}" data-m="${m.k}">${m.ic}<div><b>${m.n}</b><small>${m.d}</small><div class="meter"><i style="width:${b}%"></i></div><div class="best">${st?`Best ${b}% · last ${Math.round(st.last*100)}% · ${st.plays} played`:'Not played yet'}</div></div></button>`}).join('');
+  $('tiles').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
+}
+
+let S=null,tick=null;
+function start(k){
+  const m=MODES.find(x=>x.k==k);
+  const qs=m.mix?shuffle([probQ,probQ,probQ,seqQ,seqQ,seqQ,rankQ,rankQ,boundsQ,boundsQ,arbQ,arbQ,betQ,betQ]).map(f=>f()):Array.from({length:m.len},()=>m.mk());
+  S={m,qs,i:0,res:[],deadline:0,total:k=='arb'?480:0};
+  if(S.total)S.end=Date.now()+S.total*1000;
+  $('home').classList.add('hidden');$('sess').classList.remove('hidden');$('mname').textContent=m.n;show();
+}
+let curReady=()=>{};
+function ready(v){const b=$('go');if(b)b.disabled=!v}
+function show(){
+  if(S.total&&Date.now()>=S.end){results();return}
+  const q=S.qs[S.i];$('mpos').textContent=`${S.i+1} / ${S.qs.length}`;
+  $('mscore').textContent=`Score ${S.res.reduce((s,r)=>s+r.s,0).toFixed(1)}`;$('pbar').style.width=`${100*S.i/S.qs.length}%`;
+  const st=$('stage');st.innerHTML='<div id="qa"></div><div class="actions"><button class="pri" id="go" disabled>Submit</button><button id="skip">Skip</button></div><div id="fb"></div>';
+  q.render($('qa'));$('go').onclick=()=>finish(false);$('skip').onclick=()=>finish(true);
+  if(!S.total)S.end=Date.now()+q.lim*1000;
+  clearInterval(tick);tick=setInterval(clock,200);clock();
+  const f=st.querySelector('input:not([type=range])');if(f)f.focus();
+}
+function clock(){
+  const left=Math.max(0,Math.ceil((S.end-Date.now())/1000));const c=$('clock');
+  c.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;c.classList.toggle('low',left<=(S.total?60:10));
+  if(left<=0){clearInterval(tick);if(S.total&&!$('nx')){finish(true,true)}else if(!$('nx'))finish(true)}
+}
+function finish(skip,allOut){
+  clearInterval(tick);if(!S.total)$('clock').textContent='—';
+  const q=S.qs[S.i];const r=q.grade();if(skip){r.s=0;r.h=(Date.now()>=S.end?'Time’s up. ':'Skipped. ')+r.h}
+  S.res.push({t:q.t,s:r.s});
+  $('go').remove();$('skip').remove();
+  $('fb').innerHTML=`<div class="fb ${r.s>=1?'':'bad'}"><b>${r.h}</b><p>${r.p}</p></div><div class="actions"><button class="pri" id="nx">${S.i+1<S.qs.length&&!allOut?'Next':'See results'}</button></div>`;
+  $('mscore').textContent=`Score ${S.res.reduce((s,x)=>s+x.s,0).toFixed(1)}`;
+  $('nx').onclick=()=>{if(allOut||S.i+1>=S.qs.length)results();else{S.i++;show()}};$('nx').focus();
+  if(S.total)tick=setInterval(()=>{const left=Math.max(0,Math.ceil((S.end-Date.now())/1000));$('clock').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`},500);
+}
+function results(){
+  clearInterval(tick);const n=S.qs.length,sc=S.res.reduce((s,r)=>s+r.s,0)/n;const k=S.m.k;
+  const o=stats[k]||{best:0,plays:0};o.best=Math.max(o.best,sc);o.last=sc;o.plays++;stats[k]=o;save();
+  $('pbar').style.width='100%';$('mpos').textContent='Done';
+  const by={};S.res.forEach(r=>{by[r.t]=by[r.t]||[0,0];by[r.t][0]+=r.s;by[r.t][1]++});
+  $('stage').innerHTML=`<div class="res"><div class="big">${Math.round(sc*100)}%</div><div><p class="q" style="margin:0">${S.res.length<n?`Answered ${S.res.length} of ${n} before time ran out. `:''}${sc>=.85?'Sharp. Push speed next.':sc>=.6?'Solid. Review the misses, then run it again.':'Work through the explanations, then retry.'}</p><p class="lbl" style="margin-top:6px">Best for this mode: ${Math.round(o.best*100)}%</p></div></div>
+  ${Object.keys(by).length>1?`<div class="rows">${Object.entries(by).map(([t,[a,c]])=>`<div class="row" style="grid-template-columns:130px 1fr 60px"><span>${t}</span><span class="m"><i style="width:${100*a/c}%"></i></span><span>${Math.round(100*a/c)}%</span></div>`).join('')}</div>`:''}
+  <div class="rows">${S.res.map((r,i)=>`<div class="row"><span>${i+1}</span><span class="m"><i class="${r.s?'':'z'}" style="width:${r.s?100*r.s:6}%"></i></span><span>${r.t.slice(0,6)}</span></div>`).join('')}</div>
+  <div class="actions"><button class="pri" id="again">Play again</button><button id="back">All modes</button></div>`;
+  $('again').onclick=()=>start(k);$('back').onclick=home;
+}
+$('quit').onclick=()=>{clearInterval(tick);home()};
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const n=$('nx'),g=$('go');if(n){e.preventDefault();n.click()}else if(g&&!g.disabled&&e.target.tagName!=='BUTTON'){e.preventDefault();g.click()}});
+const boot=d=>{if(d&&d.stats)stats=d.stats;home()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
