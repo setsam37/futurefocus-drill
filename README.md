@@ -16,10 +16,6 @@ Timed practice game for the Optiver FutureFocus online assessment and interview.
 
 Every question shows an explanation after you answer. Best scores are saved in your browser's local storage.
 
-## Commodity Trading Sim
-
-A practice version of the Chicago FutureFocus Quants trading game: 15 days, $2,000, five commodities with dice/coin price rules, vendors and cities. Open `commodity-sim/index.html`, or play it at https://setsam37.github.io/futurefocus-drill/commodity-sim/
-
 ## Run it
 
 Open `index.html` directly, or serve the folder:
